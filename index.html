@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integrated Submerged Channel - 3D Concept</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;max-width:1000px;margin:0 auto;padding:16px;background:#fff;color:#111}
+  button{padding:8px 14px;font-size:14px;cursor:pointer;border:1px solid #888;border-radius:6px;background:#f4f4f4}
+  button:hover{background:#e8e8e8}
+</style>
+</head>
+<body>
+<h2>Integrated submerged channel: flow control, overflow bypass, five treatment stages, two sealed bead beds, sludge drain</h2>
+<div id="wrap" style="position:relative;width:100%;height:420px;touch-action:pan-y;cursor:grab">
+  <div id="gl" style="position:absolute;inset:0"></div>
+  <div id="tags" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+</div>
+<ol id="key" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px;font-size:13px;margin:8px 0;padding-left:20px"></ol>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+  <button id="spin">Pause rotation</button>
+  <button id="lift">Lift out lead cartridge</button>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+const wrap=document.getElementById('wrap');
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,0.1,200);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(window.devicePixelRatio);document.getElementById('gl').appendChild(R.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,0.68));const dl=new THREE.DirectionalLight(0xffffff,0.55);dl.position.set(3,9,7);scene.add(dl);
+const g=new THREE.Group();scene.add(g);
+const mat=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
+const clear=(c,a)=>mat(c,{transparent:true,opacity:a,depthWrite:false,side:THREE.DoubleSide});
+function add(geo,m,x,y,z,p){const s=new THREE.Mesh(geo,m);s.position.set(x,y,z);(p||g).add(s);return s;}
+const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+const rnd=i=>{const s=Math.sin(i*12.9898)*43758.5453;return s-Math.floor(s);};
+const earth=0x8A7350,stone=0x888780,green=0x0F6E56;
+
+// Channel floor, walls, water surface
+add(box(15,0.2,2.4),mat(earth),0,-0.1,0);add(box(15,1.5,0.2),mat(earth),0,0.65,-1.3);add(box(15,0.2,0.2),mat(earth),0,0,1.3);
+add(box(15,0.03,2.4),clear(0x378ADD,0.14),0,1.65,0);
+
+// Storm overflow / bypass channel
+add(box(12,0.08,0.6),mat(0xB4B2A9),0,0,-2);add(box(12,0.5,0.1),mat(earth),0,0.2,-2.35);
+
+// Inlet gate + orifice, Stage 1 angled screen
+add(box(0.12,1.1,2.4),mat(0x5F5E5A),-6.2,0.55,0);add(box(0.15,0.3,0.4),mat(0x2C2C2A),-6.2,0.45,0.4);
+for(let i=0;i<8;i++){const b=add(new THREE.CylinderGeometry(0.03,0.03,1.1,6),mat(0x6B4F2A),-5.4,0.5,-0.85+i*0.24);b.rotation.z=-0.45;}
+
+// Stage 2 settling basin + sludge drain
+add(box(1.9,0.15,2.2),mat(0x633806),-3.7,0.1,0);add(box(0.12,0.8,2.4),mat(stone),-2.65,0.4,0);
+const drain=add(new THREE.CylinderGeometry(0.09,0.09,1,10),mat(0x2C2C2A),-3.7,0.1,1.5);drain.rotation.x=Math.PI/2;
+
+// Stage 3 planted gravel bed
+add(box(2.4,0.35,2.2),mat(0xB4B2A9),-1.3,0.18,0);
+for(let i=0;i<50;i++){add(new THREE.ConeGeometry(0.05,0.5+rnd(i)*0.5,5),mat(i%2?0x639922:0x3B6D11),-2.3+(i%10)*0.22,0.75,-0.8+Math.floor(i/10)*0.4);}
+
+// Stage 4 sealed bead beds (lead + lag)
+let lifted;
+function bed(x){const c=new THREE.Group();c.position.set(x,0.55,0);g.add(c);
+add(box(1.25,0.9,2.1),clear(0x1D9E75,0.18),0,0,0,c);
+const e=new THREE.LineSegments(new THREE.EdgesGeometry(box(1.25,0.9,2.1)),new THREE.LineBasicMaterial({color:green}));c.add(e);
+for(let i=0;i<150;i++)add(new THREE.SphereGeometry(0.075,8,6),mat(0x854F0B),-0.52+rnd(i+x*7)*1.04,-0.35+rnd(i+50)*0.62,-0.95+rnd(i+90)*1.9,c);
+add(box(0.1,0.12,2.1),mat(green),-0.62,0.5,0,c);add(box(0.1,0.12,2.1),mat(green),0.62,0.5,0,c);return c;}
+lifted=bed(1);bed(2.5);
+
+// Stage 5 sand/gravel polishing, outlet weir, sampling point
+add(box(1.4,0.25,2.2),mat(stone),4.4,0.12,0);add(box(1.4,0.25,2.2),mat(0xE0C07A),4.4,0.37,0);
+add(box(0.12,0.7,2.4),mat(0x5F5E5A),5.5,0.35,0);
+add(new THREE.CylinderGeometry(0.12,0.12,0.5,12),mat(0xD85A30),6,0.85,0);
+
+// Animated flow particles (main channel + bypass)
+const dots=[];for(let i=0;i<24;i++)dots.push(add(new THREE.SphereGeometry(0.07,8,6),mat(0x185FA5),0,0,0));
+const by=[];for(let i=0;i<10;i++)by.push(add(new THREE.SphereGeometry(0.06,8,6),mat(0x85B7EB),0,0.2,-2));
+
+// Labels: [name, x, y, z]
+const parts=[["Inlet gate and orifice (flow control)",-6.2,1.25,0],["Storm overflow and bypass channel",-4.6,0.5,-2],["Stage 1: angled fish-safe screen",-5.35,1.2,0],["Stage 2: settling basin",-3.7,0.65,0],["Sludge drain",-3.7,0.15,2],["Stage 3: planted gravel bed",-1.3,1.35,0],["Stage 4: lead bead bed (sealed)",1,1.15,0],["Stage 4: lag bead bed (sealed)",2.5,1.15,0],["Stage 5: sand and gravel polishing",4.4,0.75,0],["Outlet sampling point",6,1.2,0]];
+const tags=parts.map((p,i)=>{const li=document.createElement('li');li.textContent=p[0];document.getElementById('key').appendChild(li);
+const d=document.createElement('div');d.textContent=i+1;d.style.cssText='position:absolute;width:20px;height:20px;line-height:20px;margin:-10px 0 0 -10px;border-radius:50%;text-align:center;font-size:11px;background:#fff;color:#111;border:1px solid #111';document.getElementById('tags').appendChild(d);return d;});
+
+// Camera + resize
+let W,H;function size(){W=wrap.clientWidth;H=wrap.clientHeight;R.setSize(W,H);cam.aspect=W/H;const d=Math.max(14,30/cam.aspect);cam.position.set(0,d*0.52,d);cam.lookAt(0,0.4,-0.2);cam.updateProjectionMatrix();}
+size();window.addEventListener('resize',size);
+
+// Interaction
+let spin=true,drag=null,t=0,s=0,up=false;
+wrap.addEventListener('pointerdown',ev=>{drag=ev.clientX;wrap.setPointerCapture(ev.pointerId);});
+wrap.addEventListener('pointermove',ev=>{if(drag!==null){g.rotation.y+=(ev.clientX-drag)*0.01;drag=ev.clientX;}});
+['pointerup','pointercancel'].forEach(n=>wrap.addEventListener(n,()=>drag=null));
+document.getElementById('spin').onclick=function(){spin=!spin;this.textContent=spin?'Pause rotation':'Resume rotation';};
+document.getElementById('lift').onclick=function(){up=!up;this.textContent=up?'Return lead cartridge':'Lift out lead cartridge';};
+
+// Animation loop
+const v=new THREE.Vector3();
+(function loop(){requestAnimationFrame(loop);if(spin&&drag===null){t+=0.004;g.rotation.y=Math.sin(t)*0.3;}
+s+=0.0012;dots.forEach((d,i)=>{const u=(s+i/24)%1;d.position.set(-7.2+u*14,0.6+0.2*Math.sin(u*40),0.7);});
+by.forEach((d,i)=>{d.position.x=-6+((s*1.5+i/10)%1)*12;});
+lifted.position.y+=((up?2.4:0.55)-lifted.position.y)*0.08;R.render(scene,cam);g.updateMatrixWorld();
+tags.forEach((d,i)=>{v.set(parts[i][1],parts[i][2],parts[i][3]).applyMatrix4(g.matrixWorld).project(cam);d.style.left=(v.x+1)*W/2+'px';d.style.top=(1-v.y)*H/2+'px';});})();
+</script>
+</body>
+</html>
